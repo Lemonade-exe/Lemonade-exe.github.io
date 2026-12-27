@@ -6,12 +6,26 @@ function save(key,value){try{localStorage.setItem(key,value);return true}catch{r
 let profile={...DEFAULT_PROFILE};try{profile={...profile,...JSON.parse(load("tasnim-profile-v1")||"{}")}}catch{}
 if(profile.bio==='I moved from Bangladesh to New York during my freshman year, and discovered a world of new possibilities through computer science. My passion for understanding how things work led me from Python research to building robots, mentoring students, and exploring artificial intelligence.')profile.bio=DEFAULT_PROFILE.bio;
 if(!profile.photo||String(profile.photo).endsWith("/images/tasnim-portrait.webp"))profile.photo=DEFAULT_PROFILE.photo;
-let theme=load("tasnim-theme")||"dark";if(!["dark","light"].includes(theme))theme="dark";
+const themeModes=["light","dark","favorite"];
+const themeNames={light:"Light mode",dark:"Dark mode",favorite:"Personal favorite"};
+const themeIcons={light:"☀",dark:"☾",favorite:"✿"};
+let theme=load("tasnim-theme")||"dark";if(!themeModes.includes(theme))theme="dark";
 const color=n=>getComputedStyle(root).getPropertyValue(n).trim();
-function switchTheme(){root.dataset.theme=theme;$("theme").textContent=theme==="dark"?"☀":"☾";$("theme").setAttribute("aria-label","Switch to "+(theme==="dark"?"light":"dark")+" mode");$("themeHome").setAttribute("aria-label","Switch to "+(theme==="dark"?"light":"dark")+" mode");$("themeHome").setAttribute("aria-pressed",String(theme==="light"));drawAll()}
+function switchTheme(){
+ root.dataset.theme=theme;
+ const next=themeModes[(themeModes.indexOf(theme)+1)%themeModes.length];
+ $("theme").textContent=themeIcons[theme];
+ $("theme").setAttribute("aria-label","Switch to "+themeNames[next]);
+ $("theme").title=themeNames[theme]+" · click to cycle";
+ $("themeHome").value=String(themeModes.indexOf(theme));
+ $("themeHome").setAttribute("aria-valuetext",themeNames[theme]);
+ document.querySelectorAll("[data-theme-stop]").forEach(stop=>stop.classList.toggle("selected",stop.dataset.themeStop===theme));
+ drawAll();
+}
+function setTheme(next){if(!themeModes.includes(next))return;theme=next;save("tasnim-theme",theme);switchTheme()}
 root.dataset.theme=theme;
-$("theme").onclick=()=>{theme=theme==="dark"?"light":"dark";save("tasnim-theme",theme);switchTheme()};
-$("themeHome").onclick=()=>$("theme").click();
+$("theme").onclick=()=>setTheme(themeModes[(themeModes.indexOf(theme)+1)%themeModes.length]);
+$("themeHome").addEventListener("input",e=>setTheme(themeModes[Number(e.target.value)]));
 function safeURL(value){try{const u=new URL(value);return ["https:","http:"].includes(u.protocol)?u.href:""}catch{return ""}}
 function renderProfile(){
  document.querySelectorAll("[data-field]").forEach(el=>el.textContent=profile[el.dataset.field]);
@@ -36,7 +50,7 @@ document.querySelectorAll("[data-filter]").forEach(b=>b.onclick=()=>{document.qu
 function setupCanvas(id){const el=$(id),dpr=Math.min(devicePixelRatio||1,2),w=el.clientWidth,h=el.clientHeight;if(!w||!h)return null;let width=Math.round(w*dpr),height=Math.round(h*dpr);if(el.width!==width||el.height!==height){el.width=width;el.height=height}const ctx=el.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);return{ctx,w,h}}
 let seed=4321;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
 let nodes=Array.from({length:94},()=>({x:rand(),y:rand(),z:rand(),r:rand()})),pointer=null,frame=0;
-function drawNetwork(t=0){const v=setupCanvas("network");if(!v)return;const {ctx,w,h}=v;const angle=t*.00012;const min=Math.min(w,h);const points=nodes.map((n,i)=>{let phi=2*Math.PI*n.x+angle,polar=Math.acos(2*n.y-1),radius=min*.39*(.66+.34*n.z);return{x:w*.5+Math.cos(phi)*Math.sin(polar)*radius,y:h*.48+Math.cos(polar)*radius,z:Math.sin(phi)*Math.sin(polar),r:n.r}});const accent="#c9c9c9",green="#ffffff";
+function drawNetwork(t=0){const v=setupCanvas("network");if(!v)return;const {ctx,w,h}=v;const angle=t*.00012;const min=Math.min(w,h);const points=nodes.map((n,i)=>{let phi=2*Math.PI*n.x+angle,polar=Math.acos(2*n.y-1),radius=min*.39*(.66+.34*n.z);return{x:w*.5+Math.cos(phi)*Math.sin(polar)*radius,y:h*.48+Math.cos(polar)*radius,z:Math.sin(phi)*Math.sin(polar),r:n.r}});const accent=theme==="favorite"?"#c4d9bc":"#c9c9c9",green=theme==="favorite"?"#fff2d8":"#ffffff";
 for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){let a=points[i],b=points[j],d=Math.hypot(a.x-b.x,a.y-b.y);if(d<min*.19){ctx.strokeStyle=accent;ctx.globalAlpha=(1-d/(min*.19))*.33;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}}
 for(const p of points){ctx.globalAlpha=.38+.5*(p.z+1)/2;ctx.fillStyle=p.r>.83?green:accent;ctx.beginPath();ctx.arc(p.x,p.y,1.4+p.r*2.1,0,Math.PI*2);ctx.fill();if(pointer&&Math.hypot(pointer.x-p.x,pointer.y-p.y)<min*.23){ctx.globalAlpha=.56;ctx.strokeStyle=green;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(pointer.x,pointer.y);ctx.stroke()}}ctx.globalAlpha=1}
 $("network").addEventListener("pointermove",e=>{const r=e.currentTarget.getBoundingClientRect();pointer={x:e.clientX-r.left,y:e.clientY-r.top};if(reduced)drawNetwork(0)});$("network").addEventListener("pointerleave",()=>{pointer=null;if(reduced)drawNetwork(0)});
@@ -58,7 +72,7 @@ window.addEventListener("resize",drawAll);switchTheme();if(!reduced)frame=reques
 const screens=[...document.querySelectorAll("main section[id]")];
 const routeIds=new Set(screens.map(section=>section.id));
 const home=$("home"), appWindow=$("appWindow"), appScroll=$("appScroll"), tabletScreen=$("tabletScreen");
-const appNames={about:"About me",research:"Research Lab",projects:"Projects & Robotics",impact:"Experience, Honors & Academics",journey:"Journey",terminal:"Feedback",references:"Professional References",contact:"Contact"};
+const appNames={about:"About me",research:"Research Lab",projects:"Projects & Robotics",experience:"Experiences & Leadership",impact:"Academic Highlights",journey:"Journey",terminal:"Feedback",references:"Professional References",contact:"Contact"};
 let currentRoute="home",routeBusy=false,launcherScroll=0,lastTile=null;
 function routeFromHash(){const id=location.hash.slice(1);return routeIds.has(id)?id:"home"}
 function updateRoute(id){
@@ -178,8 +192,8 @@ async function navigate(id,{origin=null,historyMode="push",animate=true,gesture=
  }
 }
 function selectImpactView(view){
- const panels={experiences:"experiencePanel",honors:"honorPanel",academics:"academicsPanel"};
- const selected=Object.hasOwn(panels,view)?view:"experiences";
+ const panels={honors:"honorPanel",academics:"academicsPanel"};
+ const selected=Object.hasOwn(panels,view)?view:"honors";
  for(const [key,id] of Object.entries(panels))$(id).hidden=key!==selected;
  document.querySelectorAll("[data-impact-view]").forEach(button=>{
   const active=button.dataset.impactView===selected;
@@ -192,7 +206,7 @@ document.addEventListener("click",event=>{
  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
  const link=event.target.closest('a[href^="#"]');
  if(!link||!routeIds.has(link.hash.slice(1)))return;
- event.preventDefault();if(link.hash==="#impact")selectImpactView(link.dataset.impactDefault||"experiences");navigate(link.hash.slice(1),{origin:link});
+ event.preventDefault();if(link.hash==="#impact")selectImpactView(link.dataset.impactDefault||"honors");navigate(link.hash.slice(1),{origin:link});
 });
 $("openFeedback").onclick=()=>navigate("terminal");
 window.addEventListener("popstate",()=>navigate(routeFromHash(),{historyMode:"none"}));
@@ -202,7 +216,26 @@ finishRoute(routeFromHash(),{focus:false});
 
 // Editable professional references (local to this browser, like the profile editor).
 let references=DEFAULT_REFERENCES.map(r=>({...r}));
-try{const stored=JSON.parse(load("tasnim-references-v1")||"null");if(Array.isArray(stored))references=stored.filter(r=>r&&typeof r.name==="string"&&r.name.trim()&&typeof r.role==="string")}catch{}
+try{
+ const current=JSON.parse(load("tasnim-references-v3")||"null");
+ const previous=JSON.parse(load("tasnim-references-v2")||"null");
+ const stored=Array.isArray(current)?current:Array.isArray(previous)?previous:JSON.parse(load("tasnim-references-v1")||"null");
+ if(Array.isArray(stored)){
+  references=stored.filter(r=>r&&typeof r.name==="string"&&r.name.trim()&&typeof r.role==="string");
+  if(!Array.isArray(current)){
+   for(const ref of Array.isArray(previous)?DEFAULT_REFERENCES.slice(-1):DEFAULT_REFERENCES.slice(1)){
+    const existing=references.find(r=>r.name.trim().toLowerCase()===ref.name.toLowerCase());
+    if(existing){
+     for(const key of ["email","phone","url","organization"])if(!existing[key]&&ref[key])existing[key]=ref[key];
+     if(ref.name==="Thomas O’Neill"&&existing.role==="Professional reference")existing.role=ref.role;
+    }else if(!Array.isArray(previous))references.push({...ref});
+   }
+   save("tasnim-references-v3",JSON.stringify(references));
+  }
+ }
+}catch{}
+function referenceEmail(value){return typeof value==="string"&&/^[^\s@?#&]+@[^\s@?#&]+\.[^\s@?#&]+$/.test(value)?value:""}
+function referencePhone(value){return typeof value==="string"&&/^\+?[\d(). -]+$/.test(value)&&value.replace(/\D/g,"").length>=7?value.replace(/[^+\d]/g,""):""}
 let referenceIndex=-1;
 const referenceForm=$("referenceForm");
 function renderReferences(){
@@ -216,6 +249,11 @@ function renderReferences(){
   const org=document.createElement("p");org.textContent=ref.organization||"";
   body.append(name,role);if(org.textContent)body.append(org);
   const href=safeURL(ref.url);if(href){const a=document.createElement("a");a.className="outline small";a.href=href;a.target="_blank";a.rel="noopener noreferrer";a.textContent="View professional profile";body.append(a)}
+  const contacts=document.createElement("div");contacts.className="reference-contact-links";
+  const phone=referencePhone(ref.phone),email=referenceEmail(ref.email);
+  if(phone){const a=document.createElement("a");a.href="tel:"+phone;a.textContent=ref.phone;contacts.append(a)}
+  if(email){const a=document.createElement("a");a.href="mailto:"+email;a.textContent=email;contacts.append(a)}
+  if(contacts.childElementCount)body.append(contacts);
   card.append(initials,body);list.append(card)
  });
 }
@@ -225,15 +263,15 @@ function renderReferenceEditor(){
  references.forEach((ref,i)=>{
   const row=document.createElement("div");row.className="reference-editor-row";
   const label=document.createElement("span");label.textContent=ref.name;
-  const edit=document.createElement("button");edit.className="outline small";edit.type="button";edit.textContent="Edit";edit.onclick=()=>{referenceIndex=i;for(const key of ["name","role","organization","url"])referenceForm.elements[key].value=ref[key]||"";$("saveReference").textContent="Save reference";$("cancelReferenceEdit").hidden=false;referenceForm.elements.name.focus()};
+  const edit=document.createElement("button");edit.className="outline small";edit.type="button";edit.textContent="Edit";edit.onclick=()=>{referenceIndex=i;for(const key of ["name","role","organization","url","phone","email"])referenceForm.elements[key].value=ref[key]||"";$("saveReference").textContent="Save reference";$("cancelReferenceEdit").hidden=false;referenceForm.elements.name.focus()};
   const remove=document.createElement("button");remove.className="outline small";remove.type="button";remove.textContent="Remove";remove.onclick=()=>{if(!confirm("Remove "+ref.name+" from your references?"))return;references.splice(i,1);resetReferenceForm();persistReferences()};
   row.append(label,edit,remove);list.append(row)
  });
 }
-function persistReferences(){const ok=save("tasnim-references-v1",JSON.stringify(references));renderReferences();renderReferenceEditor();$("referenceStatus").textContent=ok?"Saved in this browser.":"Updated for this session only."}
+function persistReferences(){const ok=save("tasnim-references-v3",JSON.stringify(references));renderReferences();renderReferenceEditor();$("referenceStatus").textContent=ok?"Saved in this browser.":"Updated for this session only."}
 $("editReferences").onclick=()=>{resetReferenceForm();renderReferenceEditor();$("referenceStatus").textContent="";$("referenceDialog").showModal()};
 $("cancelReferenceEdit").onclick=resetReferenceForm;
-referenceForm.onsubmit=e=>{e.preventDefault();const entry=Object.fromEntries(new FormData(referenceForm));for(const key in entry)entry[key]=entry[key].trim();if(!entry.name||!entry.role){$("referenceStatus").textContent="Enter a name and role.";return}if(entry.url&&!safeURL(entry.url)){$("referenceStatus").textContent="Enter a valid public https or http link.";return}if(referenceIndex<0)references.push(entry);else references[referenceIndex]=entry;resetReferenceForm();persistReferences()};
+referenceForm.onsubmit=e=>{e.preventDefault();const entry=Object.fromEntries(new FormData(referenceForm));for(const key in entry)entry[key]=entry[key].trim();if(!entry.name||!entry.role){$("referenceStatus").textContent="Enter a name and role.";return}if(entry.url&&!safeURL(entry.url)){$("referenceStatus").textContent="Enter a valid public https or http link.";return}if(entry.email&&!referenceEmail(entry.email)){$("referenceStatus").textContent="Enter a valid email address.";return}if(entry.phone&&!referencePhone(entry.phone)){$("referenceStatus").textContent="Enter a valid phone number.";return}if(referenceIndex<0)references.push(entry);else references[referenceIndex]=entry;resetReferenceForm();persistReferences()};
 renderReferences();
 
 // The bottom handle supports both tap/click and a direct-manipulation swipe.

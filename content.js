@@ -13,5 +13,9 @@ const STUDIES={
  sensor:{title:"Sensor-driven robotics",description:"Arduino · Robotics programming",sections:[["Project","Explored robot motion and sensor-driven behaviors in Arduino programming."],["Skills","Ultrasonic scanning, motor commands, forward motion, stopping and turning logic."]],missing:"Add photos, wiring documentation, videos and code."}
 };
 
-// Confirmed mentor; formal reference availability has not been established.
-const DEFAULT_REFERENCES=[{name:"Dr. Yusuf Danisman",role:"Research mentor",organization:"Queensborough Community College · STEP",url:"https://www.qcc.cuny.edu/mathCS/people/YDanisman.html"}];
+// Professional references supplied by Tasnim; formal recommendations are not implied.
+const DEFAULT_REFERENCES=[{name:"Dr. Yusuf Danisman",role:"Research mentor",organization:"Queensborough Community College · STEP",url:"https://www.qcc.cuny.edu/mathCS/people/YDanisman.html"},
+ {name:"Anna Lee",role:"STEP Assistant Director",organization:"Queensborough Community College · STEP",phone:"718-631-6699",email:"ANLee@qcc.cuny.edu"},
+ {name:"Dr. Joan Petersen",role:"Liaison",organization:"Queensborough Community College · STEP",phone:"718-631-6048",email:"JPetersen@qcc.cuny.edu"},
+ {name:"Dr. Simran Kaur",role:"Liaison",organization:"Queensborough Community College · STEP",phone:"718-281-5503",email:"SiKaur@qcc.cuny.edu"},
+ {name:"Thomas O’Neill",role:"Mathematics Teacher",organization:"Benjamin N. Cardozo High School · NYC Department of Education",url:"https://www.linkedin.com/in/thomas-o-neill-957b5833/"}];
