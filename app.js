@@ -78,7 +78,7 @@ function routeFromHash(){const id=location.hash.slice(1);return routeIds.has(id)
 function updateRoute(id){
  currentRoute=id;document.body.dataset.route=id;
  const heading=$(id).querySelector("h1,h2");
- document.title=id==="home"?"Tasnim's Lab | Research & Engineering":(heading?.textContent||id)+" | Tasnim's Lab";
+ document.title=id==="home"?"Tasnim Jannat | Tasnim's Lab — Personal Portfolio":(heading?.textContent||id)+" | Tasnim Jannat";
  $("appName").textContent=appNames[id]||"";
 }
 function prepareApp(id){

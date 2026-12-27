@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://lemonade-exe.github.io/sitemap.xml
