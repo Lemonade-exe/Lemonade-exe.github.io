@@ -311,9 +311,10 @@ indicator.addEventListener("click",e=>{if(performance.now()<suppressClickUntil&&
  }
  function leave(){if(active){active.target=0;active=null}}
  function controlFor(target){
-  if(!(target instanceof Element))return null;
+  if(!(target instanceof Element)||target.closest("img,picture"))return null;
   const el=target.closest(buttonSelector);
-  if(!el||el.matches(":disabled,[aria-disabled='true'],.neural-tile")||el.closest(".launch-preview"))return null;
+  // Photographs and poster previews keep their unobstructed appearance.
+  if(!el||el.matches(":disabled,[aria-disabled='true'],.neural-tile,.image-tile,.portrait-tile,.poster-preview,.project-visual")||el.closest(".launch-preview"))return null;
   return el;
  }
  function fit(state){
